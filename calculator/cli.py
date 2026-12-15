@@ -4,19 +4,24 @@ import argparse
 import sys
 from typing import Optional, Sequence
 
-from .core import CalculatorError, calculate
+from .core import CalculatorError, evaluate
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="calculator",
-        description="Add, subtract, multiply or divide two numbers.",
-        epilog='Quote the operator if your shell expands it, e.g. 6 "*" 3.',
+        description=(
+            "Add, subtract, multiply or divide a chain of numbers. "
+            "* and / are done before + and -."
+        ),
+        epilog='Quote the operator if your shell expands it, e.g. 2 + 3 "*" 4.',
     )
     parser.epilog += " Run with --gui alone for a window."
-    parser.add_argument("a", help="first number")
-    parser.add_argument("operator", help="one of + - * /")
-    parser.add_argument("b", help="second number")
+    parser.add_argument(
+        "expression",
+        nargs="+",
+        help="numbers and operators in turn, e.g. 2 + 3 '*' 4 (operators: + - * /)",
+    )
     return parser
 
 
@@ -26,9 +31,12 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         from .gui import main as gui_main  # tkinter only loaded when asked
 
         return gui_main()
-    args = build_parser().parse_args(args_list)
+    parser = build_parser()
+    args = parser.parse_args(args_list)
+    if len(args.expression) < 3 or len(args.expression) % 2 == 0:
+        parser.error("expected a number, then operator and number pairs")
     try:
-        result = calculate(args.a, args.operator, args.b)
+        result = evaluate(args.expression)
     except (CalculatorError, ZeroDivisionError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
