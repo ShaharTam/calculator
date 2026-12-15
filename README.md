@@ -50,3 +50,48 @@ python -m pytest
 - `calculator/state.py`: key-press logic for the window, no GUI code
 - `calculator/gui.py`: tkinter window
 - `tests/`: pytest tests
+
+## How AI was used
+
+This app was built with [Claude Code](https://claude.com/claude-code), an AI
+coding assistant that works in the terminal, with a human making the
+decisions. Claude wrote the code, tests and docs, and I directed it and
+reviewed the results. The project took three work sessions.
+
+**Workflow**
+
+1. **Plan first.** For each stage I gave a one-line goal ("create a calculator
+   app, with only 4 basic actions... tests as well... in Python", later "add
+   ui to this app"). Claude wrote a plan file and made no changes until I said
+   "Start the plan".
+2. **I settled the open questions.** I answered the plan's questions line by
+   line. The decisions below were mine, not the AI's:
+   - Python with pytest.
+   - `decimal.Decimal` instead of `float`, so `0.1 + 0.2` is exactly `0.3`.
+   - A core with no I/O, so any UI can reuse it.
+   - A tkinter desktop window, not a web UI. I first said "web" and changed it
+     to "desktop" when I answered the plan's open question.
+   - No chaining of results after `=`.
+   - Never push straight to `main`: use a branch and a pull request.
+3. **Claude built it.** It wrote `core.py`, `cli.py`, `state.py`, `gui.py`, the
+   tests and this README, and ran the test suite itself.
+4. **I reviewed and shipped.** Commits, branches and pull requests happened
+   only when I asked for them.
+
+**What the AI did and didn't verify**
+
+- The test suite was run (65 tests for the core and CLI, 79 after the window
+  was added). Python and pytest were installed on the machine only after Claude
+  asked and I agreed.
+- The tkinter window was launched and stayed open, but the AI never saw it or
+  clicked its buttons. `tests/test_gui.py` is only a smoke test, so check the
+  window by hand.
+- Claude pushed the first placeholder README straight to `main`. That
+  happened before I set the branch-and-PR rule, and it has followed the rule
+  since.
+
+**Questions I asked along the way**
+
+I also used it as a tutor, for example to explain how `Decimal` and `float`
+differ and how to run the finished tool. The answers shaped the Decimal
+choice above.
