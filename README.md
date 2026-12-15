@@ -14,6 +14,16 @@ python -m calculator 4 "*" 3    # 12
 
 Quote `*` if your shell expands it. Errors go to stderr with exit code 1.
 
+## Window
+
+```
+python -m calculator --gui
+```
+
+A tkinter window (standard library, nothing to install). Use the buttons or
+the keyboard: digits, `+ - * /`, Enter for `=`, Backspace, Esc to clear.
+Results are not chained: after `=`, type a digit to start a new calculation.
+
 ## Use as a library
 
 ```python
@@ -37,4 +47,6 @@ python -m pytest
 
 - `calculator/core.py`: the four operations, `calculate`, and the errors
 - `calculator/cli.py`: command line wrapper
+- `calculator/state.py`: key-press logic for the window, no GUI code
+- `calculator/gui.py`: tkinter window
 - `tests/`: pytest tests
