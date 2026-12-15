@@ -95,22 +95,29 @@ reviewed the results. The project took four work sessions.
    - A core with no I/O, so any UI can reuse it.
    - A tkinter desktop window, not a web UI. I first said "web" and changed it
      to "desktop" when I answered the plan's open question.
-   - No chaining of results after `=` at first. It was added later: an
-  operator after `=` now continues from the result.
+   - No chaining of results after `=` at first. That was later reversed:
+     an operator after `=` now continues from the result.
    - Never push straight to `main`: use a branch and a pull request.
 3. **Claude built it.** It wrote `core.py`, `cli.py`, `state.py`, `gui.py`, the
-   tests and this README, and ran the test suite itself.
+   tests and this README, and ran the test suite itself. Later stages added
+   chains of more than two numbers (`2 + 3 * 4`), then the tkinter window
+   tests, then this README update, each on its own branch and pull request.
 4. **I reviewed and shipped.** Commits, branches and pull requests happened
    only when I asked for them.
 
 **What the AI did and didn't verify**
 
 - The test suite was run (65 tests for the core and CLI, 79 after the window
-  was added, 143 now). Python and pytest were installed on the machine only after Claude
-  asked and I agreed.
+  was added, 143 now). Python and pytest were installed on the machine only after
+  Claude asked and I agreed.
 - The tkinter window's buttons and keys were clicked and pressed by script,
   and `tests/test_gui.py` is no longer just a smoke test. But nobody has
   looked at the window on screen, so check how it looks by hand.
+- Claude's first draft of the README update was wrong in places. It said a
+  malformed chain such as `1 +` exits with code 1 (it exits with 2), and it
+  left out the display width and the GUI-test details. I caught these on
+  review, and Claude checked them by running the CLI and the tests before
+  fixing them.
 - Claude pushed the first placeholder README straight to `main`. That
   happened before I set the branch-and-PR rule, and it has followed the rule
   since.
