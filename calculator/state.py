@@ -1,10 +1,14 @@
 """Key-press logic for the calculator UI, with no GUI code.
 
-One calculation is `a operator b`. Results are not chained: after `=` the
-result is only shown, and the next digit starts a new calculation.
+An expression is a chain `n op n op n ...`, kept as a list of strings that
+alternate number, operator. `*` and `/` bind tighter than `+` and `-`.
+After `=` the result is shown. An operator then continues from the result;
+a digit starts a new calculation.
 """
 
-from .core import OPERATIONS, CalculatorError, calculate
+from typing import List
+
+from .core import OPERATIONS, CalculatorError, evaluate
 
 
 class CalculatorState:
@@ -12,9 +16,7 @@ class CalculatorState:
         self.clear()
 
     def clear(self) -> None:
-        self.a = ""
-        self.operator = ""
-        self.b = ""
+        self.tokens: List[str] = []  # number, operator, number, ...
         self.result = ""  # shown after "=", result or error text
         self.failed = False
 
@@ -22,7 +24,10 @@ class CalculatorState:
     def display(self) -> str:
         if self.result:
             return self.result
-        return f"{self.a}{self.operator and ' ' + self.operator + ' '}{self.b}" or "0"
+        parts = []
+        for index, token in enumerate(self.tokens):
+            parts.append(f" {token} " if index % 2 else token)
+        return "".join(parts) or "0"
 
     def press(self, key: str) -> None:
         """Handle one key: a digit, '.', an operator, '=', 'C' or 'back'."""
@@ -37,42 +42,51 @@ class CalculatorState:
         elif key == "." or (len(key) == 1 and key.isdigit()):
             self._digit(key)
 
+    def _ends_with_operator(self) -> bool:
+        # Slots alternate number, operator, so "-" can be either: go by position.
+        return len(self.tokens) % 2 == 0 and bool(self.tokens)
+
     def _digit(self, key: str) -> None:
         if self.result:
             self.clear()
-        target = "b" if self.operator else "a"
-        text = getattr(self, target)
+        if not self.tokens or self._ends_with_operator():
+            self.tokens.append("0." if key == "." else key)
+            return
+        text = self.tokens[-1]
         if key == "." and "." in text:
             return
-        if key == "." and not text:
-            key = "0."
-        setattr(self, target, text + key)
+        self.tokens[-1] = text + key
 
     def _operator(self, key: str) -> None:
         if self.result:
-            return  # no chaining: start a new calculation with a digit
-        if self.operator and not self.b:
-            self.operator = key  # replace the operator
-        elif not self.operator and self.a:
-            self.operator = key
-        elif not self.a and key == "-":
-            self.a = "-"  # leading minus sign
+            if self.failed:
+                return  # an error cannot be continued
+            self.tokens = [self.result]
+            self.result = ""
+        if not self.tokens:
+            if key == "-":
+                self.tokens = ["-"]  # leading minus sign
+        elif self._ends_with_operator():
+            self.tokens[-1] = key  # replace the operator
+        elif self.tokens[-1] != "-":  # a lone "-" is only a sign, not a number
+            self.tokens.append(key)
 
     def _backspace(self) -> None:
         if self.result:
             self.clear()
-        elif self.b:
-            self.b = self.b[:-1]
-        elif self.operator:
-            self.operator = ""
-        else:
-            self.a = self.a[:-1]
+        elif self.tokens:
+            if self._ends_with_operator():
+                self.tokens.pop()
+            else:
+                self.tokens[-1] = self.tokens[-1][:-1]
+                if not self.tokens[-1]:
+                    self.tokens.pop()
 
     def _equals(self) -> None:
-        if self.result or not (self.a and self.operator and self.b):
+        if self.result or len(self.tokens) < 3 or self._ends_with_operator():
             return
         try:
-            self.result = str(calculate(self.a, self.operator, self.b))
+            self.result = str(evaluate(self.tokens))
             self.failed = False
         except (CalculatorError, ZeroDivisionError) as error:
             self.result = f"Error: {error}"

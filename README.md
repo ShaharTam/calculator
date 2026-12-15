@@ -1,8 +1,9 @@
 # calculator
 
 A small Python calculator with four operations: addition, subtraction,
-multiplication and division. Numbers are `decimal.Decimal`, so `0.1 + 0.2`
-is exactly `0.3`.
+multiplication and division, on two or more numbers. `*` and `/` are done
+before `+` and `-`, so `2 + 3 * 4` is 14. There are no parentheses. Numbers
+are `decimal.Decimal`, so `0.1 + 0.2` is exactly `0.3`.
 
 ## Command line
 
@@ -10,6 +11,8 @@ is exactly `0.3`.
 python -m calculator 6 / 3      # 2
 python -m calculator 0.1 + 0.2  # 0.3
 python -m calculator 4 "*" 3    # 12
+python -m calculator 2 + 3 "*" 4   # 14
+python -m calculator 1 + 2 + 3 + 4 # 10
 ```
 
 Quote `*` if your shell expands it. Errors go to stderr with exit code 1.
@@ -22,19 +25,21 @@ python -m calculator --gui
 
 A tkinter window (standard library, nothing to install). Use the buttons or
 the keyboard: digits, `+ - * /`, Enter for `=`, Backspace, Esc to clear.
-Results are not chained: after `=`, type a digit to start a new calculation.
+After `=`, press an operator to continue from the result, or a digit to start
+a new calculation.
 
 ## Use as a library
 
 ```python
-from calculator import calculate
+from calculator import calculate, evaluate
 
 calculate("0.1", "+", "0.2")  # Decimal('0.3')
+evaluate(["2", "+", "3", "*", "4"])  # Decimal('14')
 ```
 
 Pass numbers as strings (or ints). The core never prints or exits. It returns
-a `Decimal` or raises `InvalidOperatorError`, `InvalidNumberError` or
-`ZeroDivisionError`.
+a `Decimal` or raises `InvalidOperatorError`, `InvalidNumberError`,
+`InvalidExpressionError` or `ZeroDivisionError`.
 
 ## Tests
 
@@ -45,7 +50,7 @@ python -m pytest
 
 ## Layout
 
-- `calculator/core.py`: the four operations, `calculate`, and the errors
+- `calculator/core.py`: the four operations, `calculate`, `evaluate` (chains), and the errors
 - `calculator/cli.py`: command line wrapper
 - `calculator/state.py`: key-press logic for the window, no GUI code
 - `calculator/gui.py`: tkinter window

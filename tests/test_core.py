@@ -4,11 +4,13 @@ import pytest
 
 from calculator import (
     OPERATIONS,
+    InvalidExpressionError,
     InvalidNumberError,
     InvalidOperatorError,
     add,
     calculate,
     divide,
+    evaluate,
     multiply,
     subtract,
     to_decimal,
@@ -142,3 +144,51 @@ def test_invalid_number_is_reported_through_calculate():
 def test_errors_are_value_errors():
     assert issubclass(InvalidOperatorError, ValueError)
     assert issubclass(InvalidNumberError, ValueError)
+
+
+@pytest.mark.parametrize(
+    "tokens, expected",
+    [
+        (["7"], "7"),
+        (["2", "+", "3"], "5"),
+        (["1", "+", "2", "+", "3", "+", "4"], "10"),
+        (["2", "+", "3", "*", "4"], "14"),
+        (["2", "*", "3", "+", "4"], "10"),
+        (["10", "-", "4", "-", "3"], "3"),
+        (["100", "/", "10", "/", "5"], "2"),
+        (["2", "+", "6", "/", "3", "*", "2", "-", "1"], "5"),
+        (["0.1", "+", "0.2", "+", "0.3"], "0.6"),
+        ([2, "+", Decimal("3"), "*", "4"], "14"),
+    ],
+)
+def test_evaluate(tokens, expected):
+    assert evaluate(tokens) == Decimal(expected)
+
+
+def test_evaluate_does_not_change_its_input():
+    tokens = ["2", "+", "3", "*", "4"]
+    evaluate(tokens)
+    assert tokens == ["2", "+", "3", "*", "4"]
+
+
+@pytest.mark.parametrize("tokens", [[], ["1", "+"], ["1", "+", "2", "*"]])
+def test_evaluate_rejects_wrong_shape(tokens):
+    with pytest.raises(InvalidExpressionError):
+        evaluate(tokens)
+
+
+def test_evaluate_rejects_unknown_operator():
+    with pytest.raises(InvalidOperatorError):
+        evaluate(["1", "+", "2", "%", "3"])
+
+
+def test_evaluate_rejects_bad_number():
+    with pytest.raises(InvalidNumberError):
+        evaluate(["1", "+", "x", "+", "3"])
+    with pytest.raises(InvalidNumberError):
+        evaluate(["1", "+", "2", "*", "+"])
+
+
+def test_evaluate_divide_by_zero_in_the_middle():
+    with pytest.raises(ZeroDivisionError):
+        evaluate(["1", "+", "4", "/", "0", "+", "2"])
