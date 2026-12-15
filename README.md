@@ -8,15 +8,20 @@ are `decimal.Decimal`, so `0.1 + 0.2` is exactly `0.3`.
 ## Command line
 
 ```
-python -m calculator 6 / 3      # 2
-python -m calculator 0.1 + 0.2  # 0.3
-python -m calculator 4 "*" 3    # 12
-python -m calculator 2 + 3 "*" 4   # 14
-python -m calculator 1 + 2 + 3 + 4 # 10
+python -m calculator 6 / 3          # 2
+python -m calculator 0.1 + 0.2      # 0.3
+python -m calculator 4 "*" 3        # 12
+python -m calculator 2 + 3 "*" 4    # 14
+python -m calculator 1 + 2 + 3 + 4  # 10
 ```
 
-Quote `*` if your shell expands it. Errors (bad number, bad operator, division
-by zero, a dangling operator) go to stderr with exit code 1.
+Quote `*` if your shell expands it. Exit codes:
+
+- `0`: success.
+- `1`: a calculation error (bad number, bad operator, division by zero),
+  printed to stderr.
+- `2`: a malformed chain, such as `1 +` or `1 + 2 +`. It must be a number,
+  then operator and number pairs. argparse prints a usage message to stderr.
 
 ## Window
 
@@ -29,6 +34,10 @@ the keyboard: digits, `+ - * /`, Enter for `=`, Backspace, Esc to clear.
 A leading `-` makes a negative first number. Pressing a second operator
 replaces the first. After `=`, press an operator to continue from the result,
 or a digit to start a new calculation. An error result cannot be continued.
+
+The display is 22 characters wide. A chain longer than that as shown
+(operators have spaces around them, so `1+2*3+4*5+6*7+8*9` is 33 characters)
+overflows and can be cut off. The result is still correct.
 
 ## Use as a library
 
@@ -50,9 +59,12 @@ pip install pytest
 python -m pytest
 ```
 
-There are 143 tests: core, CLI, key-press state, and the tkinter window
-(`tests/test_gui.py`, which builds the real window, skips itself if no display
-is available, and checks the buttons and key bindings).
+There are 143 tests: core, CLI, key-press state, and the tkinter window.
+
+The 24 tests in `tests/test_gui.py` build the real window, click its buttons
+and send key presses in code. They are skipped if tkinter is missing or there
+is no display. One test warns, rather than fails, when a long chain is wider
+than the display; that is the pytest warning you see in a normal run.
 
 ## Layout
 
@@ -68,7 +80,7 @@ is available, and checks the buttons and key bindings).
 This app was built with [Claude Code](https://claude.com/claude-code), an AI
 coding assistant that works in the terminal, with a human making the
 decisions. Claude wrote the code, tests and docs, and I directed it and
-reviewed the results. The project took several work sessions.
+reviewed the results. The project took four work sessions.
 
 **Workflow**
 
@@ -96,9 +108,9 @@ reviewed the results. The project took several work sessions.
 - The test suite was run (65 tests for the core and CLI, 79 after the window
   was added, 143 now). Python and pytest were installed on the machine only after Claude
   asked and I agreed.
-- The tkinter window was launched and stayed open, but the AI never saw it.
-  `tests/test_gui.py` drives the widgets programmatically and does not check
-  how the window looks, so check that by hand.
+- The tkinter window's buttons and keys were clicked and pressed by script,
+  and `tests/test_gui.py` is no longer just a smoke test. But nobody has
+  looked at the window on screen, so check how it looks by hand.
 - Claude pushed the first placeholder README straight to `main`. That
   happened before I set the branch-and-PR rule, and it has followed the rule
   since.
